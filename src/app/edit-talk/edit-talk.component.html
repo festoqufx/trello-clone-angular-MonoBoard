@@ -1,0 +1,266 @@
+<div
+  class="modal-backdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="card-modal-title"
+  (click)="onBackdropClick($event)">
+  <div class="modal-panel editor-panel" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+    <form [formGroup]="formGroup" (ngSubmit)="onSubmit()" novalidate>
+      @if (formGroup.get('image')?.value?.trim() && formGroup.get('image')?.valid && !imagePreviewError()) {
+        <div class="cover-preview">
+          <img
+            [src]="formGroup.get('image')?.value?.trim()"
+            alt="Card cover preview"
+            (error)="imagePreviewError.set(true)" />
+        </div>
+      }
+
+      <div class="editor-header">
+        <div>
+          <span class="editor-eyebrow mono">{{ editMode() ? 'EDIT CARD' : 'NEW CARD' }}</span>
+          <h2 id="card-modal-title">{{ editMode() ? 'Update Card Details' : 'Create Card' }}</h2>
+        </div>
+        <button type="button" class="icon-btn" aria-label="Close modal" (click)="cancel.emit()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="editor-body">
+        <!-- Title -->
+        <div class="field">
+          <label for="card-title-input" class="field-label">
+            Title <span class="required-dot" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="card-title-input"
+            type="text"
+            class="field-input"
+            formControlName="text"
+            placeholder="e.g., Ship monochrome dark mode tokens"
+            cdkFocusInitial />
+          @if (formGroup.get('text')?.touched && formGroup.get('text')?.hasError('required')) {
+            <span class="field-error" role="alert">Please enter a card title.</span>
+          } @else if (formGroup.get('text')?.touched && formGroup.get('text')?.hasError('maxlength')) {
+            <span class="field-error" role="alert">Card title must be 220 characters or fewer.</span>
+          }
+        </div>
+
+        <!-- Description -->
+        <div class="field">
+          <label for="card-desc-input" class="field-label">Description</label>
+          <textarea
+            id="card-desc-input"
+            rows="3"
+            class="field-input field-textarea"
+            formControlName="description"
+            placeholder="Add context, acceptance criteria, or notes..."></textarea>
+          @if (formGroup.get('description')?.touched && formGroup.get('description')?.hasError('maxlength')) {
+            <span class="field-error" role="alert">Description must be 1200 characters or fewer.</span>
+          }
+        </div>
+
+        <!-- Issue Type & Priority -->
+        <div class="field-grid">
+          <div class="field">
+            <span class="field-label">Type</span>
+            <div class="pill-group" role="radiogroup" aria-label="Issue type">
+              @for (type of issueTypes; track type.value) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="choice-pill"
+                  [class.active]="formGroup.get('issueType')?.value === type.value"
+                  [attr.aria-checked]="formGroup.get('issueType')?.value === type.value"
+                  (click)="selectIssueType(type.value)">
+                  {{ type.label }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Priority</span>
+            <div class="segmented" role="radiogroup" aria-label="Priority">
+              @for (p of priorities; track p.value) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="segmented-btn"
+                  [class.active]="formGroup.get('priority')?.value === p.value"
+                  [attr.aria-checked]="formGroup.get('priority')?.value === p.value"
+                  (click)="selectPriority(p.value)">
+                  <span class="priority-dots" aria-hidden="true">
+                    <span class="dot filled"></span>
+                    <span class="dot" [class.filled]="p.level >= 2"></span>
+                    <span class="dot" [class.filled]="p.level >= 3"></span>
+                  </span>
+                  <span>{{ p.label }}</span>
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Assignee, Due Date & List -->
+        <div class="field-grid three-col">
+          <div class="field">
+            <label for="card-assignee-input" class="field-label">Assignee / Speaker</label>
+            <input
+              id="card-assignee-input"
+              type="text"
+              class="field-input"
+              formControlName="speaker"
+              placeholder="e.g., Elena Rostova" />
+            @if (formGroup.get('speaker')?.touched && formGroup.get('speaker')?.hasError('maxlength')) {
+              <span class="field-error" role="alert">Assignee must be 120 characters or fewer.</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="card-due-input" class="field-label">Due Date</label>
+            <input
+              id="card-due-input"
+              type="date"
+              class="field-input"
+              formControlName="dueDate" />
+          </div>
+
+          @if (tracks().length > 0) {
+            <div class="field">
+              <label for="card-track-select" class="field-label">Column</label>
+              <select id="card-track-select" class="field-input field-select" formControlName="trackId">
+                @for (t of tracks(); track t.id) {
+                  <option [value]="t.id">{{ t.title }}</option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+
+        <!-- Cover Image URL -->
+        <div class="field">
+          <label for="card-image-input" class="field-label">Cover Image URL (Optional)</label>
+          <input
+            id="card-image-input"
+            type="text"
+            inputmode="url"
+            class="field-input"
+            formControlName="image"
+            (input)="onImageUrlInput()"
+            placeholder="https://example.com/cover.jpg" />
+          @if (formGroup.get('image')?.touched && formGroup.get('image')?.hasError('unsafeUrl')) {
+            <span class="field-error" role="alert">Use an https://, http://, data:image/, or relative / image URL.</span>
+          } @else if (imagePreviewError() && formGroup.get('image')?.value?.trim()) {
+            <span class="field-hint">Preview unavailable for this URL, but you can still save it.</span>
+          }
+        </div>
+
+        <!-- Monochrome Tags -->
+        <div class="field">
+          <span class="field-label">Tags <span class="field-label-note">(Click a tag to cycle monochrome style)</span></span>
+          <div class="tag-builder">
+            <div class="tag-input-row">
+              <input
+                type="text"
+                class="field-input"
+                [value]="newTagName()"
+                (input)="newTagName.set($any($event.target).value)"
+                (keydown.enter)="addTag($event)"
+                placeholder="Add a tag and press Enter..."
+                aria-label="New tag name" />
+              <button type="button" class="btn btn-secondary btn-sm" (click)="addTag()">Add Tag</button>
+            </div>
+            <div class="tone-picker" role="radiogroup" aria-label="Tag monochrome tone">
+              @for (tone of tagTones; track tone.value) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="tone-swatch tag-chip"
+                  [attr.data-tone]="tone.value"
+                  [attr.aria-checked]="selectedTagTone() === tone.value"
+                  [class.selected]="selectedTagTone() === tone.value"
+                  [title]="tone.label"
+                  (click)="selectedTagTone.set(tone.value)">
+                  {{ tone.label }}
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (tags().length > 0) {
+            <div class="tags-preview-list">
+              @for (tag of tags(); track tag.id) {
+                <span class="tag-chip editable-tag" [attr.data-tone]="tag.tone">
+                  <button
+                    type="button"
+                    class="tag-cycle-btn"
+                    title="Click to cycle tone"
+                    (click)="cycleTagTone(tag.id)">
+                    {{ tag.name }}
+                  </button>
+                  <button
+                    type="button"
+                    class="tag-remove-btn"
+                    [attr.aria-label]="'Remove tag ' + tag.name"
+                    (click)="removeTag(tag.id)">
+                    ×
+                  </button>
+                </span>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Interactive Checklist -->
+        <div class="field">
+          <span class="field-label">Checklist</span>
+          <div class="checklist-add-row">
+            <input
+              type="text"
+              class="field-input"
+              [value]="newChecklistText()"
+              (input)="newChecklistText.set($any($event.target).value)"
+              (keydown.enter)="addChecklistItem($event)"
+              placeholder="Add a sub-item and press Enter..."
+              aria-label="New checklist item" />
+            <button type="button" class="btn btn-secondary btn-sm" (click)="addChecklistItem()">Add</button>
+          </div>
+
+          @if (checklist().length > 0) {
+            <ul class="checklist-items">
+              @for (item of checklist(); track item.id) {
+                <li class="checklist-row" [class.done]="item.done">
+                  <label class="checklist-label">
+                    <input
+                      type="checkbox"
+                      [checked]="item.done"
+                      (change)="toggleChecklistItem(item.id)" />
+                    <span>{{ item.text }}</span>
+                  </label>
+                  <button
+                    type="button"
+                    class="icon-btn remove-chk-btn"
+                    [attr.aria-label]="'Remove item ' + item.text"
+                    (click)="removeChecklistItem(item.id)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                      <path d="M18 6 6 18M6 6l12 12"></path>
+                    </svg>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+
+      <div class="editor-footer">
+        <button type="button" class="btn btn-secondary" (click)="cancel.emit()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="formGroup.invalid">
+          {{ editMode() ? 'Save Changes' : 'Create Card' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

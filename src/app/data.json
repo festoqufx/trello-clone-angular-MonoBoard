@@ -1,0 +1,322 @@
+[
+  {
+    "id": "board-product-roadmap",
+    "title": "Product Roadmap",
+    "description": "Q4 minimalist workspace & release planning board",
+    "updatedAt": "2026-12-10T09:00:00.000Z",
+    "tracks": [
+      {
+        "id": "track-backlog",
+        "title": "Backlog",
+        "talks": [
+          {
+            "id": "card-101",
+            "issueType": "epic",
+            "priority": "high",
+            "text": "Design monochrome token architecture for Light & Dark modes",
+            "description": "Define semantic CSS variables for canvas, surfaces, borders, elevation, and accessible contrast ratios across both themes.",
+            "speaker": "Elena Rostova",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "dueDate": "2026-12-18",
+            "tags": [
+              { "id": "t-1", "name": "Design System", "tone": "solid" },
+              { "id": "t-2", "name": "A11y", "tone": "outline" }
+            ],
+            "checklist": [
+              { "id": "c-1", "text": "Audit WCAG AAA text contrast in light & dark modes", "done": true },
+              { "id": "c-2", "text": "Add zero-flash theme boot script", "done": true },
+              { "id": "c-3", "text": "Verify keyboard focus rings on all controls", "done": false }
+            ]
+          },
+          {
+            "id": "card-102",
+            "issueType": "story",
+            "priority": "medium",
+            "text": "Keyboard-first card navigation and quick shortcuts",
+            "description": "Allow power users to search, create cards, toggle themes, and inspect shortcuts without touching the mouse.",
+            "speaker": "Marcus Chen",
+            "createdAt": "2026-12-03T11:30:00.000Z",
+            "dueDate": "2026-12-22",
+            "tags": [
+              { "id": "t-3", "name": "UX", "tone": "charcoal" },
+              { "id": "t-4", "name": "Shortcuts", "tone": "muted" }
+            ],
+            "checklist": [
+              { "id": "c-4", "text": "Bind '/' to focus board search", "done": true },
+              { "id": "c-5", "text": "Add '?' shortcut reference modal", "done": false }
+            ]
+          },
+          {
+            "id": "card-103",
+            "issueType": "task",
+            "priority": "low",
+            "text": "Export and import workspace backups as JSON",
+            "description": "Enable one-click portable board export and schema-validated JSON import directly in the browser.",
+            "speaker": "Priya Nair",
+            "createdAt": "2026-12-04T15:15:00.000Z",
+            "tags": [
+              { "id": "t-5", "name": "Data", "tone": "subtle" }
+            ],
+            "checklist": []
+          }
+        ]
+      },
+      {
+        "id": "track-in-progress",
+        "title": "In Progress",
+        "talks": [
+          {
+            "id": "card-104",
+            "issueType": "epic",
+            "priority": "high",
+            "text": "Upgrade core application to Angular 22 & Node.js 24",
+            "description": "Migrate from legacy Angular 10 modules and deprecated flex-layout to standalone signal components and @angular/build.",
+            "speaker": "Liam O'Connor",
+            "createdAt": "2026-12-05T08:45:00.000Z",
+            "dueDate": "2026-12-12",
+            "tags": [
+              { "id": "t-6", "name": "Architecture", "tone": "solid" },
+              { "id": "t-7", "name": "Performance", "tone": "slate" }
+            ],
+            "checklist": [
+              { "id": "c-6", "text": "Switch to @angular/build application builder", "done": true },
+              { "id": "c-7", "text": "Remove --openssl-legacy-provider workaround", "done": true },
+              { "id": "c-8", "text": "Enable strict TypeScript & template checks", "done": true }
+            ]
+          },
+          {
+            "id": "card-105",
+            "issueType": "bug",
+            "priority": "high",
+            "text": "Fix Vercel SPA routing & production output directory",
+            "description": "Configure vercel.json rewrites and align outputDirectory with modern Angular browser bundle output.",
+            "speaker": "Sofia Alvarez",
+            "createdAt": "2026-12-07T14:20:00.000Z",
+            "dueDate": "2026-12-11",
+            "tags": [
+              { "id": "t-8", "name": "Deploy", "tone": "outline" },
+              { "id": "t-9", "name": "Vercel", "tone": "charcoal" }
+            ],
+            "checklist": [
+              { "id": "c-9", "text": "Add vercel.json with SPA rewrite rules", "done": true },
+              { "id": "c-10", "text": "Pin Node.js 24.x in package.json engines", "done": true }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "track-review",
+        "title": "In Review",
+        "talks": [
+          {
+            "id": "card-106",
+            "issueType": "story",
+            "priority": "medium",
+            "text": "Responsive multi-device board layout & touch scroll",
+            "description": "Ensure smooth horizontal track scrolling on mobile, collapsible overlay drawer, and comfortable touch targets.",
+            "speaker": "Kenji Sato",
+            "createdAt": "2026-12-06T10:10:00.000Z",
+            "dueDate": "2026-12-14",
+            "tags": [
+              { "id": "t-10", "name": "Mobile", "tone": "muted" },
+              { "id": "t-11", "name": "Responsive", "tone": "subtle" }
+            ],
+            "checklist": [
+              { "id": "c-11", "text": "Test 375px mobile viewport", "done": true },
+              { "id": "c-12", "text": "Test 768px tablet breakpoint", "done": true }
+            ]
+          },
+          {
+            "id": "card-107",
+            "issueType": "sub-task",
+            "priority": "low",
+            "text": "Add undo snackbar when deleting cards or columns",
+            "description": "Prevent accidental data loss by showing a non-blocking monochrome toast with one-click restore.",
+            "speaker": "Elena Rostova",
+            "createdAt": "2026-12-08T16:40:00.000Z",
+            "tags": [
+              { "id": "t-12", "name": "Polish", "tone": "subtle" }
+            ],
+            "checklist": []
+          }
+        ]
+      },
+      {
+        "id": "track-done",
+        "title": "Completed",
+        "talks": [
+          {
+            "id": "card-108",
+            "issueType": "task",
+            "priority": "medium",
+            "text": "LocalStorage state synchronization for all boards",
+            "description": "Automatically persist boards, tracks, cards, checklists, and column collapse states across reloads.",
+            "speaker": "Marcus Chen",
+            "createdAt": "2026-12-02T09:00:00.000Z",
+            "tags": [
+              { "id": "t-13", "name": "State", "tone": "charcoal" }
+            ],
+            "checklist": [
+              { "id": "c-13", "text": "Persist on every mutation via Angular signals", "done": true },
+              { "id": "c-14", "text": "Handle corrupted storage gracefully", "done": true }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "board-conference-day-one",
+    "title": "Conference Schedule — Day One",
+    "description": "Curated Angular conference tracks, workshops, and Q&A panels",
+    "updatedAt": "2026-12-09T12:00:00.000Z",
+    "tracks": [
+      {
+        "id": "track-one",
+        "title": "Track One",
+        "talks": [
+          {
+            "id": "talk-201",
+            "issueType": "epic",
+            "priority": "high",
+            "text": "Keynote address",
+            "description": "Opening keynote covering the evolution of modern web frameworks and developer ergonomics.",
+            "speaker": "Igor Minar",
+            "createdAt": "2026-10-01T09:26:05.026Z",
+            "tags": [
+              { "id": "ct-1", "name": "Keynote", "tone": "solid" }
+            ],
+            "checklist": []
+          },
+          {
+            "id": "talk-202",
+            "issueType": "bug",
+            "priority": "medium",
+            "text": "VS Code Can Do That",
+            "description": "Productivity tips, debugging workflows, and editor shortcuts for TypeScript teams.",
+            "speaker": "John Papa",
+            "createdAt": "2026-10-02T09:26:05.026Z",
+            "tags": [
+              { "id": "ct-2", "name": "Intro", "tone": "muted" }
+            ],
+            "checklist": []
+          },
+          {
+            "id": "talk-203",
+            "issueType": "sub-task",
+            "priority": "medium",
+            "text": "How to save time & money by planning your Angular upgrade",
+            "speaker": "Sam Julien",
+            "createdAt": "2026-10-03T09:26:05.026Z",
+            "tags": [
+              { "id": "ct-3", "name": "Migration", "tone": "outline" }
+            ],
+            "checklist": []
+          },
+          {
+            "id": "talk-204",
+            "issueType": "story",
+            "priority": "low",
+            "text": "Signals & Fine-Grained Reactivity in Modern Angular",
+            "speaker": "Alex Rickabaugh",
+            "createdAt": "2026-10-04T09:26:05.026Z",
+            "tags": [
+              { "id": "ct-4", "name": "Deep-dive", "tone": "charcoal" }
+            ],
+            "checklist": []
+          }
+        ]
+      },
+      {
+        "id": "track-two",
+        "title": "Track Two",
+        "talks": [
+          {
+            "id": "talk-205",
+            "issueType": "epic",
+            "priority": "high",
+            "text": "RxJS schedulers & reactive architecture in depth",
+            "speaker": "Michael Hladky",
+            "createdAt": "2026-10-05T09:26:05.026Z",
+            "tags": [
+              { "id": "ct-5", "name": "Deep-dive", "tone": "charcoal" }
+            ],
+            "checklist": []
+          },
+          {
+            "id": "talk-206",
+            "issueType": "story",
+            "priority": "medium",
+            "text": "Component architecture at scale",
+            "speaker": "Ana Cidre & Sherry List",
+            "createdAt": "2026-10-06T09:26:05.026Z",
+            "tags": [
+              { "id": "ct-6", "name": "Architecture", "tone": "solid" }
+            ],
+            "checklist": []
+          },
+          {
+            "id": "talk-207",
+            "issueType": "task",
+            "priority": "medium",
+            "text": "Optimize and debug change detection like a pro",
+            "speaker": "Max Koretskyi",
+            "createdAt": "2026-10-07T09:26:05.026Z",
+            "tags": [
+              { "id": "ct-7", "name": "Performance", "tone": "slate" }
+            ],
+            "checklist": []
+          }
+        ]
+      },
+      {
+        "id": "track-workshops",
+        "title": "Mini Workshops",
+        "talks": [
+          {
+            "id": "talk-208",
+            "issueType": "task",
+            "priority": "medium",
+            "text": "Modern Angular Build & Bundle Optimization",
+            "speaker": "Noël Macé",
+            "createdAt": "2026-10-08T09:26:05.026Z",
+            "tags": [
+              { "id": "ct-8", "name": "Workshop", "tone": "outline" }
+            ],
+            "checklist": []
+          },
+          {
+            "id": "talk-209",
+            "issueType": "task",
+            "priority": "low",
+            "text": "Accessible Design Systems with Angular CDK",
+            "speaker": "Kristiyan Kostadinov",
+            "createdAt": "2026-10-09T09:26:05.026Z",
+            "tags": [
+              { "id": "ct-9", "name": "CDK", "tone": "muted" }
+            ],
+            "checklist": []
+          }
+        ]
+      },
+      {
+        "id": "track-qa",
+        "title": "Q&A Panels",
+        "talks": [
+          {
+            "id": "talk-210",
+            "issueType": "task",
+            "priority": "low",
+            "text": "Framework Upgrade & Tooling Panel",
+            "speaker": "Elana Olson, Erin Coughlan, Sam Julien",
+            "createdAt": "2026-10-10T09:26:05.026Z",
+            "tags": [
+              { "id": "ct-10", "name": "Panel", "tone": "subtle" }
+            ],
+            "checklist": []
+          }
+        ]
+      }
+    ]
+  }
+]

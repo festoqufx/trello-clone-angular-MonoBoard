@@ -1,0 +1,423 @@
+<app-drawer
+  [sidebarOpen]="sidebarOpen()"
+  [searchQuery]="searchQuery()"
+  [filtersOpen]="filtersOpen()"
+  [activeFilterCount]="activeFilterCount()"
+  [totalCards]="totalCardCount()"
+  [visibleCards]="visibleCardCount()"
+  (toggleSidebar)="sidebarOpen.set(!sidebarOpen())"
+  (closeSidebar)="sidebarOpen.set(false)"
+  (searchChange)="searchQuery.set($event)"
+  (toggleFilters)="filtersOpen.set(!filtersOpen())"
+  (newCard)="openNewCardInFirstTrack()"
+  (openShortcuts)="shortcutsOpen.set(true)"
+  (requestDeleteBoard)="confirmDeleteBoard($event)"
+  (requestResetWorkspace)="confirmResetWorkspace()">
+
+  <!-- Collapsible Filter & Analytics Bar -->
+  @if (filtersOpen()) {
+    <section class="filter-bar" aria-label="Filter cards">
+      <div class="filter-groups">
+        <div class="filter-group">
+          <span class="filter-label mono">TYPE</span>
+          <div class="filter-pills">
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="issueTypeFilter() === 'all'"
+              (click)="issueTypeFilter.set('all')">
+              All
+            </button>
+            @for (type of issueTypes; track type.value) {
+              <button
+                type="button"
+                class="filter-pill"
+                [class.active]="issueTypeFilter() === type.value"
+                (click)="issueTypeFilter.set(type.value)">
+                {{ type.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label mono">PRIORITY</span>
+          <div class="filter-pills">
+            <button
+              type="button"
+              class="filter-pill"
+              [class.active]="priorityFilter() === 'all'"
+              (click)="priorityFilter.set('all')">
+              All
+            </button>
+            @for (p of priorities; track p.value) {
+              <button
+                type="button"
+                class="filter-pill"
+                [class.active]="priorityFilter() === p.value"
+                (click)="priorityFilter.set(p.value)">
+                {{ p.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (availableTags().length > 0) {
+          <div class="filter-group">
+            <label for="tag-filter-select" class="filter-label mono">TAG</label>
+            <select
+              id="tag-filter-select"
+              class="filter-select"
+              [value]="tagFilter()"
+              (change)="tagFilter.set($any($event.target).value)">
+              <option value="all">All tags</option>
+              @for (tag of availableTags(); track tag) {
+                <option [value]="tag">{{ tag }}</option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+
+      <div class="filter-right">
+        @if (checklistProgress().total > 0) {
+          <span class="board-metric mono" title="Checklist tasks completed across this board">
+            ✓ {{ checklistProgress().done }}/{{ checklistProgress().total }} tasks
+          </span>
+        }
+        @if (hasAnyFilter()) {
+          <button type="button" class="btn btn-ghost btn-sm" (click)="clearAllFilters()">
+            Clear filters
+          </button>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Kanban Board Canvas -->
+  @if (activeBoard(); as board) {
+    <div
+      class="board-canvas"
+      cdkDropList
+      cdkDropListOrientation="horizontal"
+      [cdkDropListData]="board.tracks"
+      (scroll)="closeAllMenus()"
+      (cdkDropListDropped)="onTrackDrop($event)">
+
+      @for (entry of filteredTracks(); track entry.track.id) {
+        @if (entry.track.collapsed) {
+          <!-- Collapsed Vertical Strip -->
+          <section
+            cdkDrag
+            (cdkDragStarted)="closeAllMenus()"
+            class="column column-collapsed"
+            [attr.aria-label]="entry.track.title + ' (collapsed)'"
+            (click)="toggleTrackCollapse(entry.track.id)">
+            <button
+              type="button"
+              class="icon-btn expand-col-btn"
+              title="Expand list"
+              [attr.aria-label]="'Expand ' + entry.track.title"
+              (click)="$event.stopPropagation(); toggleTrackCollapse(entry.track.id)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+            <span class="collapsed-count mono">
+              @if (hasAnyFilter() && entry.visibleTalks.length !== entry.track.talks.length) {
+                {{ entry.visibleTalks.length }}/{{ entry.track.talks.length }}
+              } @else {
+                {{ entry.track.talks.length }}
+              }
+            </span>
+            <button
+              type="button"
+              class="collapsed-title"
+              [attr.aria-label]="'Expand ' + entry.track.title"
+              (click)="$event.stopPropagation(); toggleTrackCollapse(entry.track.id)">
+              {{ entry.track.title }}
+            </button>
+            <button
+              type="button"
+              cdkDragHandle
+              class="icon-btn col-icon-btn drag-handle collapsed-drag-handle"
+              title="Drag to reorder list"
+              aria-label="Drag to reorder list"
+              (click)="$event.stopPropagation()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="9" cy="6" r="1"></circle>
+                <circle cx="15" cy="6" r="1"></circle>
+                <circle cx="9" cy="12" r="1"></circle>
+                <circle cx="15" cy="12" r="1"></circle>
+                <circle cx="9" cy="18" r="1"></circle>
+                <circle cx="15" cy="18" r="1"></circle>
+              </svg>
+            </button>
+          </section>
+        } @else {
+          <!-- Expanded Column -->
+          <section cdkDrag (cdkDragStarted)="closeAllMenus()" class="column" [attr.aria-label]="entry.track.title + ' list'">
+            <header class="column-header">
+              <div class="column-title-area">
+                @if (editingTrackId() === entry.track.id) {
+                  <input
+                    type="text"
+                    class="column-title-input"
+                    [value]="editingTrackTitle()"
+                    (input)="editingTrackTitle.set($any($event.target).value)"
+                    (blur)="commitTrackTitle(entry.track)"
+                    (keydown.enter)="commitTrackTitle(entry.track)"
+                    (keydown.escape)="cancelEditTrackTitle($event)"
+                    aria-label="List title"
+                    appAutoFocus
+                    [selectOnFocus]="true" />
+                } @else {
+                  <h2
+                    class="column-title"
+                    title="Click to rename list"
+                    role="button"
+                    tabindex="0"
+                    (click)="startEditTrackTitle(entry.track)"
+                    (keydown.enter)="startEditTrackTitle(entry.track, $event)"
+                    (keydown.space)="startEditTrackTitle(entry.track, $event)">
+                    {{ entry.track.title }}
+                  </h2>
+                }
+                <span class="column-count mono">
+                  @if (hasAnyFilter() && entry.visibleTalks.length !== entry.track.talks.length) {
+                    {{ entry.visibleTalks.length }}/{{ entry.track.talks.length }}
+                  } @else {
+                    {{ entry.track.talks.length }}
+                  }
+                </span>
+              </div>
+
+              <div class="column-controls">
+                <button
+                  type="button"
+                  class="icon-btn col-icon-btn"
+                  title="Collapse list"
+                  aria-label="Collapse list"
+                  (click)="toggleTrackCollapse(entry.track.id)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                  </svg>
+                </button>
+
+                <div class="col-menu-wrapper">
+                  <button
+                    type="button"
+                    class="icon-btn col-icon-btn"
+                    title="List options"
+                    aria-label="List options"
+                    [attr.aria-expanded]="openMenuTrackId() === entry.track.id"
+                    (click)="toggleTrackMenu(entry.track.id, $event)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                      <circle cx="12" cy="5" r="1"></circle>
+                      <circle cx="12" cy="12" r="1"></circle>
+                      <circle cx="12" cy="19" r="1"></circle>
+                    </svg>
+                  </button>
+
+                  @if (openMenuTrackId() === entry.track.id) {
+                    <div class="col-menu" role="menu" (click)="$event.stopPropagation()">
+                      <div class="menu-section-label mono">SORT CARDS</div>
+                      <button type="button" role="menuitem" class="menu-item" (click)="sortTrack(entry.track.id, 'newest')">
+                        Newest first
+                      </button>
+                      <button type="button" role="menuitem" class="menu-item" (click)="sortTrack(entry.track.id, 'oldest')">
+                        Oldest first
+                      </button>
+                      <button type="button" role="menuitem" class="menu-item" (click)="sortTrack(entry.track.id, 'priority-desc')">
+                        Priority (High → Low)
+                      </button>
+                      <button type="button" role="menuitem" class="menu-item" (click)="sortTrack(entry.track.id, 'title-asc')">
+                        Title (A → Z)
+                      </button>
+
+                      <div class="menu-divider"></div>
+                      <button type="button" role="menuitem" class="menu-item" (click)="duplicateTrack(entry.track.id)">
+                        Duplicate list
+                      </button>
+                      <button type="button" role="menuitem" class="menu-item" (click)="confirmDeleteTrack(entry.track)">
+                        Delete list
+                      </button>
+                    </div>
+                  }
+                </div>
+
+                <button
+                  type="button"
+                  cdkDragHandle
+                  class="icon-btn col-icon-btn drag-handle"
+                  title="Drag to reorder list"
+                  aria-label="Drag to reorder list">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <circle cx="9" cy="6" r="1"></circle>
+                    <circle cx="15" cy="6" r="1"></circle>
+                    <circle cx="9" cy="12" r="1"></circle>
+                    <circle cx="15" cy="12" r="1"></circle>
+                    <circle cx="9" cy="18" r="1"></circle>
+                    <circle cx="15" cy="18" r="1"></circle>
+                  </svg>
+                </button>
+              </div>
+            </header>
+
+            <!-- Cards Drop Zone -->
+            <div
+              class="column-cards"
+              cdkDropList
+              [id]="entry.track.id"
+              [cdkDropListData]="entry.visibleTalks"
+              [cdkDropListConnectedTo]="connectedTrackIds()"
+              (scroll)="closeAllMenus()"
+              (cdkDropListDropped)="onTalkDrop($event, entry.track.id)">
+
+              @for (talk of entry.visibleTalks; track talk.id) {
+                <app-card
+                  cdkDrag
+                  [cdkDragData]="talk"
+                  (cdkDragStarted)="closeAllMenus()"
+                  [talk]="talk"
+                  [currentTrackId]="entry.track.id"
+                  [tracks]="board.tracks"
+                  [moveMenuOpen]="openMoveMenuCardId() === talk.id"
+                  (moveMenuToggle)="toggleCardMoveMenu(talk.id)"
+                  (edit)="openCardModal(talk, entry.track.id, true)"
+                  (delete)="confirmDeleteCard(talk, entry.track.id)"
+                  (duplicate)="duplicateCard(talk, entry.track.id)"
+                  (moveToTrack)="moveCardToTrack(talk, entry.track.id, $event)">
+                </app-card>
+              } @empty {
+                <div class="empty-column-state">
+                  @if (hasAnyFilter() && entry.track.talks.length > 0) {
+                    <span>No matching cards</span>
+                  } @else {
+                    <span>Drop a card here or add one below</span>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- Column Footer: Quick Add + Detailed Modal -->
+            <footer class="column-footer">
+              @if (quickAddTrackId() === entry.track.id) {
+                <form class="quick-add-form" (submit)="submitQuickAdd(entry.track.id, $event)">
+                  <input
+                    type="text"
+                    class="quick-add-input"
+                    placeholder="Card title..."
+                    aria-label="Quick card title"
+                    [value]="quickAddText()"
+                    (input)="quickAddText.set($any($event.target).value)"
+                    (keydown.escape)="cancelQuickAdd($event)"
+                    appAutoFocus />
+                  <div class="quick-add-actions">
+                    <button type="submit" class="btn btn-primary btn-sm">Add</button>
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="cancelQuickAdd()">Cancel</button>
+                  </div>
+                </form>
+              } @else {
+                <div class="footer-btn-row">
+                  <button
+                    type="button"
+                    class="quick-add-trigger"
+                    (click)="openQuickAdd(entry.track.id)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                      <path d="M12 5v14M5 12h14"></path>
+                    </svg>
+                    <span>Quick add</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm detailed-btn"
+                    title="Create card with full details"
+                    (click)="openCardModal(null, entry.track.id, false)">
+                    Detailed
+                  </button>
+                </div>
+              }
+            </footer>
+          </section>
+        }
+      }
+
+      <!-- Add New Column Composer -->
+      <div class="add-column-slot">
+        @if (addingTrack()) {
+          <form class="add-column-form" (submit)="submitAddTrack($event)">
+            <input
+              type="text"
+              class="quick-add-input"
+              placeholder="List title (e.g., Blocked)..."
+              aria-label="New list title"
+              [value]="newTrackTitle()"
+              (input)="newTrackTitle.set($any($event.target).value)"
+              (keydown.escape)="cancelAddTrack($event)"
+              appAutoFocus />
+            <div class="quick-add-actions">
+              <button type="submit" class="btn btn-primary btn-sm">Add List</button>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="cancelAddTrack()">Cancel</button>
+            </div>
+          </form>
+        } @else {
+          <button type="button" class="add-column-btn" (click)="startAddTrack()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14"></path>
+            </svg>
+            <span>Add List</span>
+          </button>
+        }
+      </div>
+    </div>
+  }
+</app-drawer>
+
+<!-- Card Editor Modal -->
+@if (editorModal(); as modal) {
+  <app-edit-talk
+    [talk]="modal.talk"
+    [editMode]="modal.editMode"
+    [currentTrackId]="modal.trackId"
+    [tracks]="activeBoard()?.tracks ?? []"
+    (save)="onSaveCardModal($event)"
+    (cancel)="editorModal.set(null)">
+  </app-edit-talk>
+}
+
+<!-- Confirmation Modal -->
+@if (confirmModal(); as dialog) {
+  <app-delete-talk
+    [title]="dialog.title"
+    [message]="dialog.message"
+    [itemName]="dialog.itemName ?? ''"
+    [confirmLabel]="dialog.confirmLabel"
+    (confirm)="dialog.onConfirm()"
+    (cancel)="confirmModal.set(null)">
+  </app-delete-talk>
+}
+
+<!-- Keyboard Shortcuts Modal -->
+@if (shortcutsOpen()) {
+  <app-shortcuts-dialog (close)="shortcutsOpen.set(false)"></app-shortcuts-dialog>
+}
+
+<!-- Non-blocking Monochrome Toast Notification -->
+@if (toast(); as currentToast) {
+  <div class="toast-banner" role="status" aria-live="polite">
+    <span class="toast-text">{{ currentToast.message }}</span>
+    @if (currentToast.actionLabel) {
+      <button type="button" class="toast-action" (click)="onToastAction()">
+        {{ currentToast.actionLabel }}
+      </button>
+    }
+    <button
+      type="button"
+      class="toast-dismiss"
+      aria-label="Dismiss notification"
+      (click)="boardService.dismissToast()">
+      ×
+    </button>
+  </div>
+}

@@ -1,0 +1,331 @@
+<div class="app-shell" [class.sidebar-open]="sidebarOpen()">
+  <!-- Mobile Backdrop -->
+  @if (sidebarOpen()) {
+    <div class="sidebar-backdrop" (click)="closeSidebar.emit()" aria-hidden="true"></div>
+  }
+
+  <!-- Collapsible Monochrome Sidebar -->
+  <aside
+    class="sidebar"
+    [attr.aria-hidden]="!sidebarOpen()"
+    [inert]="!sidebarOpen()"
+    aria-label="Workspace navigation">
+    <div class="sidebar-top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <line x1="9" y1="7" x2="9" y2="17"></line>
+            <line x1="15" y1="7" x2="15" y2="13"></line>
+          </svg>
+        </span>
+        <span class="brand-name"><strong>MONO</strong>BOARD</span>
+      </div>
+
+      <button type="button" class="icon-btn" aria-label="Close sidebar" (click)="closeSidebar.emit()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M18 6 6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="sidebar-scroll">
+      <div class="sidebar-section">
+        <div class="section-header">
+          <span class="section-title mono">BOARDS ({{ boards().length }})</span>
+          <button
+            type="button"
+            class="icon-btn small-icon-btn"
+            title="Create new board"
+            aria-label="Create new board"
+            (click)="startCreateBoard()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14"></path>
+            </svg>
+          </button>
+        </div>
+
+        @if (creatingBoard()) {
+          <form class="new-board-form" (submit)="submitCreateBoard($event)">
+            <input
+              type="text"
+              class="sidebar-input"
+              placeholder="Board name..."
+              [value]="newBoardTitle()"
+              (input)="newBoardTitle.set($any($event.target).value)"
+              (keydown.escape)="cancelCreateBoard($event)"
+              aria-label="New board name"
+              appAutoFocus />
+            <div class="new-board-actions">
+              <button type="submit" class="btn btn-primary btn-sm">Create</button>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="cancelCreateBoard()">Cancel</button>
+            </div>
+          </form>
+        }
+
+        <nav class="board-nav" aria-label="Boards">
+          @for (board of boards(); track board.id) {
+            <div
+              class="board-item"
+              [class.active]="activeBoard()?.id === board.id">
+              <button
+                type="button"
+                class="board-select-btn"
+                [attr.aria-current]="activeBoard()?.id === board.id ? 'page' : null"
+                (click)="onSelectBoard(board.id)">
+                <span class="board-dot" aria-hidden="true"></span>
+                <span class="board-title-text">{{ board.title }}</span>
+                <span class="board-count mono">{{ cardCountByBoard().get(board.id) ?? 0 }}</span>
+              </button>
+
+              <div class="board-item-actions">
+                <button
+                  type="button"
+                  class="mini-action-btn"
+                  title="Duplicate board"
+                  [attr.aria-label]="'Duplicate ' + board.title"
+                  (click)="onDuplicateBoard(board, $event)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                    <rect width="14" height="14" x="8" y="8" rx="2"></rect>
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                  </svg>
+                </button>
+                @if (boards().length > 1) {
+                  <button
+                    type="button"
+                    class="mini-action-btn"
+                    title="Delete board"
+                    [attr.aria-label]="'Delete ' + board.title"
+                    (click)="onDeleteBoard(board, $event)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                      <path d="M3 6h18M8 6V4h8v2M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path>
+                    </svg>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </nav>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-header">
+          <span class="section-title mono">WORKSPACE</span>
+        </div>
+
+        <div class="utility-list">
+          <button type="button" class="utility-btn" (click)="exportWorkspace()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Export JSON Backup</span>
+          </button>
+
+          <button type="button" class="utility-btn" (click)="triggerImport()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>Import JSON Workspace</span>
+          </button>
+          <input
+            #importFileInput
+            type="file"
+            accept="application/json,.json"
+            class="sr-only"
+            (change)="onImportFileSelected($event)" />
+
+          <button type="button" class="utility-btn" (click)="onOpenShortcuts()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+              <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"></path>
+            </svg>
+            <span>Keyboard Shortcuts</span>
+            <kbd class="mini-kbd mono">?</kbd>
+          </button>
+
+          <button type="button" class="utility-btn" (click)="onRequestResetWorkspace()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span>Reset Demo Data</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="theme-status">
+        <span class="mono">APPEARANCE</span>
+        <div class="theme-segmented" role="group" aria-label="Color theme">
+          <button
+            type="button"
+            class="theme-opt"
+            [class.active]="!isDark()"
+            (click)="themeService.setTheme('light')">
+            Light
+          </button>
+          <button
+            type="button"
+            class="theme-opt"
+            [class.active]="isDark()"
+            (click)="themeService.setTheme('dark')">
+            Dark
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace Column -->
+  <div class="workspace-main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          type="button"
+          class="icon-btn bordered"
+          title="Toggle sidebar (B)"
+          aria-label="Toggle workspace sidebar"
+          [attr.aria-expanded]="sidebarOpen()"
+          (click)="toggleSidebar.emit()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="3" rx="2"></rect>
+            <path d="M9 3v18"></path>
+          </svg>
+        </button>
+
+        <div class="topbar-brand-mobile" aria-hidden="true">
+          <span class="brand-mark small">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+              <line x1="9" y1="7" x2="9" y2="17"></line>
+              <line x1="15" y1="7" x2="15" y2="13"></line>
+            </svg>
+          </span>
+        </div>
+
+        @if (activeBoard(); as board) {
+          <div class="board-heading">
+            @if (editingBoardTitle()) {
+              <input
+                type="text"
+                class="board-title-input"
+                [value]="editTitleDraft()"
+                (input)="editTitleDraft.set($any($event.target).value)"
+                (blur)="commitActiveBoardTitle()"
+                (keydown.enter)="commitActiveBoardTitle()"
+                (keydown.escape)="cancelEditActiveBoardTitle($event)"
+                aria-label="Board title"
+                appAutoFocus
+                [selectOnFocus]="true" />
+            } @else {
+              <button
+                type="button"
+                class="board-title-btn"
+                title="Click to rename board"
+                (click)="startEditActiveBoardTitle()">
+                <h1>{{ board.title }}</h1>
+              </button>
+            }
+
+            <span class="stats-pill mono" [title]="visibleCards() + ' of ' + totalCards() + ' cards visible'">
+              @if (visibleCards() !== totalCards()) {
+                {{ visibleCards() }}/{{ totalCards() }}
+              } @else {
+                {{ totalCards() }} {{ totalCards() === 1 ? 'card' : 'cards' }}
+              }
+            </span>
+          </div>
+        }
+      </div>
+
+      <div class="topbar-right">
+        <!-- Search Box -->
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            #searchInput
+            type="search"
+            class="search-input"
+            placeholder="Search cards..."
+            aria-label="Search cards"
+            [value]="searchQuery()"
+            (input)="searchChange.emit($any($event.target).value)" />
+          @if (searchQuery()) {
+            <button
+              type="button"
+              class="search-clear"
+              aria-label="Clear search"
+              (click)="searchChange.emit('')">
+              ×
+            </button>
+          } @else {
+            <kbd class="search-kbd mono" aria-hidden="true">/</kbd>
+          }
+        </div>
+
+        <!-- Filter Toggle -->
+        <button
+          type="button"
+          class="btn btn-secondary toolbar-btn"
+          [class.active-toggle]="filtersOpen() || activeFilterCount() > 0"
+          [attr.aria-expanded]="filtersOpen()"
+          title="Filter cards (F)"
+          (click)="toggleFilters.emit()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+          </svg>
+          <span class="hide-sm">Filter</span>
+          @if (activeFilterCount() > 0) {
+            <span class="filter-badge mono">{{ activeFilterCount() }}</span>
+          }
+        </button>
+
+        <!-- Theme Mode Toggle -->
+        <button
+          type="button"
+          class="btn btn-secondary theme-toggle-btn"
+          [attr.aria-pressed]="isDark()"
+          [attr.aria-label]="isDark() ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+          title="Toggle Light / Dark Mode (T)"
+          (click)="themeService.toggleTheme()">
+          @if (isDark()) {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <span class="hide-md">Light</span>
+          } @else {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+            <span class="hide-md">Dark</span>
+          }
+        </button>
+
+        <!-- Primary Action -->
+        <button
+          type="button"
+          class="btn btn-primary toolbar-btn"
+          title="Create new card (N)"
+          (click)="newCard.emit()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+          <span class="hide-xs">New Card</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace-content">
+      <ng-content></ng-content>
+    </main>
+  </div>
+</div>

@@ -1,0 +1,169 @@
+<article
+  class="kanban-card"
+  [class.menu-open]="moveMenuOpen()"
+  [attr.data-priority]="priorityMeta().value"
+  tabindex="0"
+  role="button"
+  [attr.aria-label]="'Card: ' + talk().text + '. Press Enter to edit.'"
+  (click)="edit.emit()"
+  (keydown)="onCardKeydown($event)">
+
+  @if (showCoverImage()) {
+    <div class="card-cover">
+      <img
+        [src]="talk().image"
+        [alt]="talk().text"
+        draggable="false"
+        loading="lazy"
+        (error)="onImageError()" />
+    </div>
+  }
+
+  <div class="card-body">
+    <!-- Top Meta & Quick Actions -->
+    <div class="card-top-row">
+      <div class="card-badges">
+        <span class="tag-chip type-badge mono" [attr.data-tone]="issueMeta().badgeTone">
+          {{ issueMeta().shortLabel }}
+        </span>
+        <span
+          class="priority-indicator"
+          [title]="'Priority: ' + priorityMeta().label"
+          [attr.aria-label]="'Priority ' + priorityMeta().label">
+          <span class="p-dot filled"></span>
+          <span class="p-dot" [class.filled]="priorityMeta().level >= 2"></span>
+          <span class="p-dot" [class.filled]="priorityMeta().level >= 3"></span>
+        </span>
+      </div>
+
+      <div class="card-actions" (click)="$event.stopPropagation()">
+        @if (otherTracks().length > 0) {
+          <div class="move-menu-wrapper">
+            <button
+              type="button"
+              class="card-icon-btn"
+              title="Move to another list"
+              aria-label="Move card to another list"
+              [attr.aria-expanded]="moveMenuOpen()"
+              (click)="toggleMoveMenu($event)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14"></path>
+                <path d="m12 5 7 7-7 7"></path>
+              </svg>
+            </button>
+
+            @if (moveMenuOpen()) {
+              <div
+                class="move-popover"
+                role="menu"
+                [class.open-upward]="popoverPos()?.openUpward"
+                [style.top.px]="popoverPos()?.top ?? null"
+                [style.right.px]="popoverPos()?.right ?? null">
+                <div class="move-popover-title mono">MOVE TO</div>
+                @for (target of otherTracks(); track target.id) {
+                  <button
+                    type="button"
+                    role="menuitem"
+                    class="move-option"
+                    (click)="selectMoveTarget(target.id, $event)">
+                    {{ target.title }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <button
+          type="button"
+          class="card-icon-btn"
+          title="Duplicate card"
+          aria-label="Duplicate card"
+          (click)="onActionClick('duplicate', $event)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="14" height="14" x="8" y="8" rx="2"></rect>
+            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="card-icon-btn"
+          title="Delete card"
+          aria-label="Delete card"
+          (click)="onActionClick('delete', $event)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18"></path>
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Title & Optional Notes -->
+    <h3 class="card-title">{{ talk().text }}</h3>
+
+    @if (talk().description) {
+      <p class="card-description">{{ talk().description }}</p>
+    }
+
+    <!-- Tags -->
+    @if (talk().tags.length > 0) {
+      <div class="card-tags">
+        @for (tag of talk().tags; track tag.id) {
+          <span class="tag-chip" [attr.data-tone]="tag.tone">{{ tag.name }}</span>
+        }
+      </div>
+    }
+
+    <!-- Checklist Progress -->
+    @if (checklistStats().total > 0) {
+      <div class="checklist-progress" [attr.aria-label]="'Checklist progress: ' + checklistStats().completed + ' of ' + checklistStats().total + ' completed'">
+        <div class="checklist-meta">
+          <span class="checklist-icon-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 11 12 14 22 4"></polyline>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+            <span class="mono">{{ checklistStats().completed }}/{{ checklistStats().total }}</span>
+          </span>
+          <span class="mono checklist-pct">{{ checklistStats().percent }}%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" [style.width.%]="checklistStats().percent"></div>
+        </div>
+      </div>
+    }
+
+    <!-- Footer: Author & Due Date -->
+    @if (talk().speaker || dueStatus() !== 'none') {
+      <div class="card-footer">
+        @if (talk().speaker) {
+          <div class="author-chip" [title]="talk().speaker">
+            <span class="author-avatar mono" aria-hidden="true">{{ speakerInitials() }}</span>
+            <span class="author-name">{{ talk().speaker }}</span>
+          </div>
+        } @else {
+          <span></span>
+        }
+
+        @if (dueStatus() !== 'none') {
+          <span
+            class="due-badge mono"
+            [class.overdue]="dueStatus() === 'overdue'"
+            [class.soon]="dueStatus() === 'soon' || dueStatus() === 'today'"
+            [title]="dueTooltip()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="18" x="3" y="4" rx="2"></rect>
+              <line x1="16" x2="16" y1="2" y2="6"></line>
+              <line x1="8" x2="8" y1="2" y2="6"></line>
+              <line x1="3" x2="21" y1="10" y2="10"></line>
+            </svg>
+            {{ formattedDueDate() }}
+          </span>
+        }
+      </div>
+    }
+  </div>
+</article>

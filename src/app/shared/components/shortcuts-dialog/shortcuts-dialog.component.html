@@ -1,0 +1,37 @@
+<div
+  class="modal-backdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="shortcuts-title"
+  (click)="onBackdropClick($event)">
+  <div class="modal-panel shortcuts-panel" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+    <div class="shortcuts-header">
+      <div>
+        <h2 id="shortcuts-title">Keyboard Shortcuts</h2>
+        <p class="shortcuts-subtitle">Navigate MonoBoard swiftly without leaving the keyboard.</p>
+      </div>
+      <button type="button" class="icon-btn" aria-label="Close shortcuts dialog" (click)="close.emit()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M18 6 6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <ul class="shortcuts-list">
+      @for (entry of shortcuts; track entry.description) {
+        <li class="shortcut-row">
+          <span class="shortcut-desc">{{ entry.description }}</span>
+          <span class="shortcut-keys">
+            @for (key of entry.keys; track key) {
+              <kbd class="kbd mono">{{ key }}</kbd>
+            }
+          </span>
+        </li>
+      }
+    </ul>
+
+    <div class="shortcuts-footer">
+      <button type="button" class="btn btn-primary btn-sm" (click)="close.emit()">Got it</button>
+    </div>
+  </div>
+</div>
